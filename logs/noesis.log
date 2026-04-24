@@ -1,0 +1,27 @@
+2025-11-18 17:27:01,961 - logger - DEBUG - Start converting UploadFile(filename='2025-11-11__transexualite_3.mp3', size=37932621, headers=Headers({'content-disposition': 'form-data; name="audio"; filename="2025-11-11__transexualite_3.mp3"', 'content-type': 'audio/mpeg'})) to WAV
+2025-11-18 17:28:24,754 - logger - DEBUG - Start converting <tempfile.SpooledTemporaryFile object at 0x107e73280> to WAV
+2025-11-18 17:33:19,140 - logger - INFO - Temp file created : /var/folders/vr/xpl5jb2s62x2w_qrx12myd6m0000gn/T/tmpkhor6_h5..mp3
+2025-11-18 17:33:19,141 - logger - DEBUG - Start converting /var/folders/vr/xpl5jb2s62x2w_qrx12myd6m0000gn/T/tmpkhor6_h5..mp3 to WAV
+2025-11-18 17:33:20,816 - logger - INFO - Wave converted : /var/folders/vr/xpl5jb2s62x2w_qrx12myd6m0000gn/T/tmpegzv8lsl.wav
+2025-11-18 17:33:24,418 - logger - DEBUG - Start getting audio texts
+2025-11-18 17:36:20,904 - logger - DEBUG - Final words: {'result': [{'conf': 0.3605, 'end': 2369.01, 'start': 2368.74, 'word': 'non'}], 'text': 'non'}
+2025-11-20 13:46:09,843 - logger - INFO - Temp file created : /var/folders/vr/xpl5jb2s62x2w_qrx12myd6m0000gn/T/tmph566jlpq..mp3
+2025-11-20 13:46:09,847 - logger - DEBUG - Start converting /var/folders/vr/xpl5jb2s62x2w_qrx12myd6m0000gn/T/tmph566jlpq..mp3 to WAV
+2025-11-20 13:46:11,882 - logger - INFO - Wave converted : /var/folders/vr/xpl5jb2s62x2w_qrx12myd6m0000gn/T/tmpyauv0ju8.wav
+2025-11-20 13:46:16,049 - logger - DEBUG - Start getting audio texts
+2025-11-20 13:49:07,333 - logger - DEBUG - Final words: {'result': [{'conf': 0.393164, 'end': 2369.01, 'start': 2368.74, 'word': 'non'}], 'text': 'non'}
+2025-11-20 14:03:59,701 - logger - INFO - Temp file created : /var/folders/vr/xpl5jb2s62x2w_qrx12myd6m0000gn/T/tmphns0_o35..mp3
+2025-11-20 14:03:59,701 - logger - DEBUG - Start converting /var/folders/vr/xpl5jb2s62x2w_qrx12myd6m0000gn/T/tmphns0_o35..mp3 to WAV
+2025-11-20 14:04:01,344 - logger - INFO - Wave converted : /var/folders/vr/xpl5jb2s62x2w_qrx12myd6m0000gn/T/tmp9vt0sgug.wav
+2025-11-20 14:04:05,423 - logger - DEBUG - Start getting audio texts
+2025-11-20 14:07:09,955 - logger - DEBUG - Final words: {'result': [{'conf': 0.378213, 'end': 2369.01, 'start': 2368.74, 'word': 'non'}], 'text': 'non'}
+2025-11-20 14:20:35,099 - logger - INFO - Temp file created : /var/folders/vr/xpl5jb2s62x2w_qrx12myd6m0000gn/T/tmpo9nyzyyz..mp3
+2025-11-20 14:20:35,100 - logger - DEBUG - Start converting /var/folders/vr/xpl5jb2s62x2w_qrx12myd6m0000gn/T/tmpo9nyzyyz..mp3 to WAV
+2025-11-20 14:20:38,520 - logger - INFO - Wave converted : /var/folders/vr/xpl5jb2s62x2w_qrx12myd6m0000gn/T/tmpwc1y7ydp.wav
+2025-11-20 14:20:38,529 - logger - DEBUG - Start getting audio texts
+2025-11-20 14:26:07,964 - logger - DEBUG - Final words: {'text': ''}
+2025-11-24 13:57:05,507 - logger - INFO - Temp file created : /var/folders/vr/xpl5jb2s62x2w_qrx12myd6m0000gn/T/tmpvq07m157..mp3
+2025-11-24 13:57:05,507 - logger - DEBUG - Start converting /var/folders/vr/xpl5jb2s62x2w_qrx12myd6m0000gn/T/tmpvq07m157..mp3 to WAV
+2025-11-24 13:57:05,597 - logger - INFO - Wave converted : /var/folders/vr/xpl5jb2s62x2w_qrx12myd6m0000gn/T/tmp88nu2jhf.wav
+2025-11-24 13:57:09,565 - logger - DEBUG - Start getting audio texts
+2025-11-24 13:57:12,865 - logger - DEBUG - Final words: {'result': [{'conf': 0.729784, 'end': 58.314247, 'start': 58.08, 'word': 'hélène'}, {'conf': 1.0, 'end': 58.41, 'start': 58.314247, 'word': 'je'}, {'conf': 1.0, 'end': 58.56, 'start': 58.44, 'word': "t'en"}, {'conf': 1.0, 'end': 58.83, 'start': 58.56, 'word': 'prie'}, {'conf': 1.0, 'end': 59.25, 'start': 58.89, 'word': 'merci'}, {'conf': 1.0, 'end': 59.31, 'start': 59.25, 'word': 'à'}, {'conf': 1.0, 'end': 59.64, 'start': 59.31, 'word': 'toi'}], 'text': "hélène je t'en prie merci à toi"}

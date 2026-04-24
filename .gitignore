@@ -1,0 +1,6 @@
+/.venv
+.idea/
+*.pyc
+__pycache__/
+/test-files
+vosk-model-fr-0.22
