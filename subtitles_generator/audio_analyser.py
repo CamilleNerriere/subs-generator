@@ -1,52 +1,16 @@
-import shutil
-import subprocess
-import wave
+import io
 import json
-
-from vosk import Model, KaldiRecognizer
 import os
-import tempfile
+import wave
 from functools import lru_cache
 
-from utils import safe_remove
+from vosk import Model, KaldiRecognizer
 
-from utils import logger
+from audio_handler.create_audio_samples import split_audio_samples
 from utils import AudioProcessingError
 
 TARGET_SAMPLE_RATE = 16000
 TARGET_CHANNELS = 1
-
-
-
-def convert_audio_to_wave(input_file):
-    logger.debug(f"Start converting {input_file} to WAV")
-
-    with tempfile.NamedTemporaryFile(delete=False, suffix=".wav") as tmp_wav:
-        output_file = tmp_wav.name
-
-    if not shutil.which('ffmpeg'):
-        raise AudioProcessingError("ffmpeg is not installed or not accessible in PATH")
-
-    # -y : replace file if exists
-    # only show errors in logs
-    result = subprocess.run([
-        'ffmpeg',
-        '-y',
-        '-loglevel', 'error',
-        '-i', input_file,
-        '-ar', str(TARGET_SAMPLE_RATE),  # 16kHz
-        '-ac', str(TARGET_CHANNELS),  # mono -> better for vosk
-        output_file
-    ], capture_output=True, text=True)
-
-    if result.returncode != 0:
-        logger.error(f"Error converting mp4 to wav : {result.stderr}")
-        raise AudioProcessingError("Invalid audio format or Invalid audio file.")
-    else:
-        logger.info(f"Wave converted : {output_file}")
-
-    return output_file
-
 
 @lru_cache(maxsize=1)
 def get_vosk_model(model_name="vosk-model-fr-0.22"):
@@ -57,10 +21,8 @@ def get_vosk_model(model_name="vosk-model-fr-0.22"):
             "Vosk model not found. Download it and put it in 'audio_analyser/")
     return Model(model_path)
 
-
 def get_remaining_final_words(recognizer, group_word_length, audio_texts):
     final_words = json.loads(recognizer.FinalResult())
-    logger.debug(f"Final words: {final_words}")
 
     if "result" in final_words:
         words = final_words["result"]
@@ -77,7 +39,7 @@ def get_remaining_final_words(recognizer, group_word_length, audio_texts):
 def get_audio_texts(wf, recognizer, chunk_size, group_word_length):
     audio_texts = []
 
-    logger.debug("Start getting audio texts")
+    print("Start getting audio texts")
     while True:
         data = wf.readframes(chunk_size)
         if len(data) == 0:
@@ -97,11 +59,8 @@ def get_audio_texts(wf, recognizer, chunk_size, group_word_length):
 
     return audio_texts
 
-
-def transcript_audio(input_file, group_word_length, chunk_size=8000):
-    model = get_vosk_model()
-
-    with wave.open(input_file, "rb") as wf:  # open wav file in binary mode -> need to be a wav file
+def transcript_audio(wav_data, model, group_word_length, chunk_size=8000):
+    with wave.open(wav_data, "rb") as wf:  # open wav file in binary mode
 
         if wf.getnchannels() != 1 or wf.getframerate() != 16000:
             raise AudioProcessingError("Invalid wav format: must be mono 16kHz")
@@ -113,32 +72,20 @@ def transcript_audio(input_file, group_word_length, chunk_size=8000):
 
     return audio_texts
 
+def convert_and_transcript(audio, group_word_length=10):
+    model = get_vosk_model()
+    chunks = split_audio_samples(audio)
+    audio_texts = []
 
-def convert_and_transcript(temp_file_path, group_word_length=10):
-    converted_file = None
-    try:
-        converted_file = convert_audio_to_wave(temp_file_path)
+    for i, chunk in enumerate(chunks):
+        with io.BytesIO() as buffer:
+            chunk.set_channels(1).set_frame_rate(16000).set_sample_width(2).export(buffer, format="wav")
+            buffer.seek(0)
+            wav_data = buffer.read()
+            audio_chunk_text = transcript_audio(wav_data, model, group_word_length)
+            audio_texts.extend(audio_chunk_text)
 
-        if not os.path.exists(converted_file):
-            raise ValueError("Failed to convert audio file")
+    if not audio_texts:
+        raise ValueError("Failed to generate transcription")
 
-        transcription = transcript_audio(converted_file, group_word_length)
-
-        if not transcription:
-            raise ValueError("Failed to generate transcription")
-
-        return transcription
-
-    finally:
-        if converted_file:
-            safe_remove(converted_file)
-
-
-# Memo result structure =
-# {'result':
-#      [
-#          {'conf': 1.0, 'end': 1.44, 'start': 0.54, 'word': 'balthazar'},
-#          {'conf': 1.0, 'end': 1.8, 'start': 1.47, 'word': "s'en"}
-#        ],
-# 'text' : 'complete text',
-# }
+    return audio_texts
