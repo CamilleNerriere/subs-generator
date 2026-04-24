@@ -1,6 +1,4 @@
-from pydub import AudioSegment
 from pydub.silence import detect_silence
-
 
 def get_silent_threshold(audio):
     dbfs = audio.dBFS
@@ -8,6 +6,7 @@ def get_silent_threshold(audio):
 
 
 def split_audio_samples(audio, interval_ms=120_000, min_silence_len=300, search_window_ms=10_000):
+
     silence_threshold = get_silent_threshold(audio)
     chunks = []
     start = 0
@@ -35,6 +34,4 @@ def split_audio_samples(audio, interval_ms=120_000, min_silence_len=300, search_
         start = cut_point
 
     return chunks
-
-
 

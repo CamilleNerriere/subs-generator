@@ -21,7 +21,7 @@ def get_vosk_model(model_name="vosk-model-fr-0.22"):
             "Vosk model not found. Download it and put it in 'audio_analyser/")
     return Model(model_path)
 
-def get_remaining_final_words(recognizer, group_word_length, audio_texts):
+def get_remaining_final_words(recognizer, group_word_length, start, audio_texts):
     final_words = json.loads(recognizer.FinalResult())
 
     if "result" in final_words:
@@ -29,14 +29,14 @@ def get_remaining_final_words(recognizer, group_word_length, audio_texts):
         for i in range(0, len(words), group_word_length):
             group = words[i:i + group_word_length]
             group_text = " ".join([word["word"] for word in group])
-            start_time = group[0]["start"]
-            end_time = group[-1]["end"]
+            start_time = group[0]["start"] + start
+            end_time = group[-1]["end"] + start
             audio_texts.append({"index": i, "start": start_time, "end": end_time, "content": group_text, })
 
     return audio_texts
 
 
-def get_audio_texts(wf, recognizer, chunk_size, group_word_length):
+def get_audio_texts(wf, recognizer, chunk_size, group_word_length, start):
     audio_texts = []
 
     print("Start getting audio texts")
@@ -51,15 +51,15 @@ def get_audio_texts(wf, recognizer, chunk_size, group_word_length):
                 for i in range(0, len(words), group_word_length):
                     group = words[i:i + group_word_length]
                     group_text = " ".join([word["word"] for word in group])
-                    start_time = group[0]["start"]
-                    end_time = group[-1]["end"]
+                    start_time = group[0]["start"] + start
+                    end_time = group[-1]["end"] + start
                     audio_texts.append({"index" : i, "start": start_time, "end": end_time, "content": group_text,})
 
-    get_remaining_final_words(recognizer, group_word_length, audio_texts)
+    get_remaining_final_words(recognizer, group_word_length, start, audio_texts)
 
     return audio_texts
 
-def transcript_audio(wav_data, model, group_word_length, chunk_size=8000):
+def transcript_audio(wav_data, model, group_word_length, start, chunk_size=8000):
     with wave.open(wav_data, "rb") as wf:  # open wav file in binary mode
 
         if wf.getnchannels() != 1 or wf.getframerate() != 16000:
@@ -68,7 +68,7 @@ def transcript_audio(wav_data, model, group_word_length, chunk_size=8000):
         rec = KaldiRecognizer(model, wf.getframerate())
         rec.SetWords(True)  # timestamp for every words
 
-        audio_texts = get_audio_texts(wf, rec, chunk_size, group_word_length)
+        audio_texts = get_audio_texts(wf, rec, chunk_size, group_word_length, start)
 
     return audio_texts
 
@@ -76,16 +76,28 @@ def convert_and_transcript(audio, group_word_length=10):
     model = get_vosk_model()
     chunks = split_audio_samples(audio)
     audio_texts = []
+    start = 0
 
     for i, chunk in enumerate(chunks):
         with io.BytesIO() as buffer:
             chunk.set_channels(1).set_frame_rate(16000).set_sample_width(2).export(buffer, format="wav")
             buffer.seek(0)
-            wav_data = buffer.read()
-            audio_chunk_text = transcript_audio(wav_data, model, group_word_length)
+            wav_data = buffer
+            audio_chunk_text = transcript_audio(wav_data, model, group_word_length, start)
             audio_texts.extend(audio_chunk_text)
+        duration = len(chunk) / 1000
+        start += duration
 
     if not audio_texts:
         raise ValueError("Failed to generate transcription")
 
     return audio_texts
+
+# Memo result structure =
+# {'result':
+#      [
+#          {'conf': 1.0, 'end': 1.44, 'start': 0.54, 'word': 'balthazar'},
+#          {'conf': 1.0, 'end': 1.8, 'start': 1.47, 'word': "s'en"}
+#        ],
+# 'text' : 'complete text',
+# }
