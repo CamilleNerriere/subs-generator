@@ -18,7 +18,7 @@ def get_vosk_model(model_name="vosk-model-fr-0.22"):
     model_path = os.path.join(base_dir, model_name)
     if not os.path.exists(model_path):
         raise AudioProcessingError(
-            "Vosk model not found. Download it and put it in 'audio_analyser/")
+            "Vosk model not found. Download it and put it in 'subtitles_generator'")
     return Model(model_path)
 
 def get_remaining_final_words(recognizer, group_word_length, start, audio_texts):

@@ -7,3 +7,6 @@ vosk-model-fr-0.22
 
 test.wav
 output.srt
+
+/subs_output
+/audios_test
