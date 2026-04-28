@@ -2,7 +2,8 @@ import datetime
 
 from pydub import AudioSegment
 
-from .audio_analyser import convert_and_transcript
+from .audio_analyser_vosk import convert_and_transcript_vosk
+from .audio_analyser_whisper import convert_and_transcript_whisper
 import srt
 
 def convert_to_timedelta(timestamp):
@@ -11,14 +12,26 @@ def convert_to_timedelta(timestamp):
     delta = datetime.timedelta(seconds=seconds, microseconds=microseconds)
     return delta
 
-def generate_srt(audio_path, group_word_length):
+def generate_srt(audio_path, group_word_length, model):
     audio = AudioSegment.from_file(audio_path)
 
     try:
-        if group_word_length is None:
-            sub_data = convert_and_transcript(audio)
+
+        if model == "vosk":
+            if group_word_length is None:
+                sub_data = convert_and_transcript_vosk(audio)
+            else:
+                sub_data = convert_and_transcript_vosk(audio, group_word_length)
+
+        elif model == "whisper":
+            if group_word_length is None:
+                sub_data = convert_and_transcript_whisper(audio)
+            else:
+                sub_data = convert_and_transcript_whisper(audio, group_word_length)
+
         else:
-            sub_data = convert_and_transcript(audio, group_word_length)
+            print(f"Unknown model: {model}")
+            exit(1)
 
         subs = []
 
@@ -30,6 +43,8 @@ def generate_srt(audio_path, group_word_length):
                 content = data["content"],
             )
             subs.append(sub)
+
+        print("Subtitles generated")
 
         return srt.compose(subs)
     except Exception as e:
