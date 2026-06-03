@@ -1,4 +1,5 @@
 import datetime
+import traceback
 
 from pydub import AudioSegment
 
@@ -48,6 +49,8 @@ def generate_srt(audio_path, group_word_length, model):
 
         return srt.compose(subs)
     except Exception as e:
-        print(f"Error while generating srt: {e}")
+        print(f"Type: {type(e).__name__}")
+        print(f"Message: {e}")
+        traceback.print_exc()
 
 

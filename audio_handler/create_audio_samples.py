@@ -5,7 +5,7 @@ def get_silent_threshold(audio):
     return dbfs - 10
 
 
-def split_audio_samples(audio, interval_ms=120_000, min_silence_len=300, search_window_ms=10_000):
+def split_audio_samples(audio, interval_ms=60_000, min_silence_len=300, search_window_ms=10_000):
 
     silence_threshold = get_silent_threshold(audio)
     chunks = []

@@ -1,11 +1,81 @@
+import re
+import time
+
 import numpy as np
 import whisper
 from pydub import AudioSegment
+
+import torch
 
 from audio_handler.create_audio_samples import split_audio_samples
 
 TARGET_SAMPLE_RATE = 16000
 TARGET_CHANNELS = 1
+
+torch.set_num_threads(2)  #
+
+# Memo result structure =
+# {'result':
+#      [
+#          {'probability': 1.0, 'end': 1.44, 'start': 0.54, 'word': 'balthazar'},
+#          {'probability': 1.0, 'end': 1.8, 'start': 1.47, 'word': "s'en"}
+#        ],
+# 'text' : 'complete text',
+# }
+
+def clean_text(group_of_words: list):
+    final_words = []
+    reversed_words = group_of_words[::-1]
+    i = 0
+
+    while i < len(reversed_words):
+        word = reversed_words[i]
+
+        if (word["word"].startswith("'") or word["word"].startswith("-")) and i < len(reversed_words) - 1:
+
+            prev_word = reversed_words[i + 1]
+            recomposed_word = [prev_word, word]
+            skip = 2
+
+            while recomposed_word[0]["word"].startswith("'") or recomposed_word[0]["word"].startswith("-"):
+                prev_word = reversed_words[i + skip]
+                recomposed_word.insert(0, prev_word)
+                skip += 1
+
+            rewritten_word = {
+                "word" : "".join(w["word"] for w in recomposed_word),
+                "start" : recomposed_word[0]["start"],
+                "end" : recomposed_word[-1]["end"],
+                "probability" : sum(w["probability"] for w in recomposed_word)/len(recomposed_word),
+            }
+
+            final_words.insert(0, rewritten_word)
+            i = i + skip
+
+        else:
+            final_words.insert(0, word)
+            i += 1
+
+    return final_words
+
+
+    for i, word in enumerate(group_of_words[::-1]):
+
+        if word["word"].startswith("'") or word["word"].startswith("-") and i < len(group_of_words) - 1:
+            previous_word = group_of_words[i+1]
+            # start : previous / end : actual / probabilité : moyenne / word : recomposition
+            recomposed_word = {
+                "word" : previous_word["word"] + word["word"],
+                "start" : previous_word["start"],
+                "end" : word["end"],
+                "probability" : (word["probability"] + previous_word["probability"]) / 2,
+            }
+            final_words.insert(0, recomposed_word)
+
+        final_words.insert(0, word)
+        i+=1
+
+    return final_words
 
 
 def audiosegment_to_ndarray(segment: AudioSegment, target_sr: int = 16000) -> np.ndarray:
@@ -33,9 +103,12 @@ def get_audio_texts(result, group_word_length, start):
     all_words = []
     for segment in result["segments"]:
         words = segment["words"]
+        print(words)
         all_words.extend(words)
 
     audio_texts = []
+
+    all_words = clean_text(all_words)
 
     for i in range(0, len(all_words), group_word_length):
         group_start = i
@@ -68,7 +141,7 @@ def transcript_audio(model, wav_data, group_word_length, start):
 
 
 def convert_and_transcript_whisper(audio, group_word_length=10):
-    model = whisper.load_model("turbo")
+    model = whisper.load_model("small")
     chunks = split_audio_samples(audio)
     audio_texts = []
     start = 0
@@ -79,6 +152,8 @@ def convert_and_transcript_whisper(audio, group_word_length=10):
         audio_texts.extend(audio_chunk_text)
         duration = len(chunk) / 1000
         start += duration
+
+        time.sleep(20)
 
     if not audio_texts:
         raise ValueError("Failed to generate transcription")
