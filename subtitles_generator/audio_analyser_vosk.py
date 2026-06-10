@@ -72,7 +72,7 @@ def transcript_audio(wav_data, model, group_word_length, start, chunk_size=8000)
 
     return audio_texts
 
-def convert_and_transcript_vosk(audio, group_word_length=10):
+def convert_and_transcript_vosk(audio, group_word_length, max_characters):
     model = get_vosk_model()
     chunks = split_audio_samples(audio)
     audio_texts = []

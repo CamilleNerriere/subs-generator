@@ -13,22 +13,16 @@ def convert_to_timedelta(timestamp):
     delta = datetime.timedelta(seconds=seconds, microseconds=microseconds)
     return delta
 
-def generate_srt(audio_path, group_word_length, model):
+def generate_srt(audio_path, group_word_length, max_characters, model):
     audio = AudioSegment.from_file(audio_path)
 
     try:
 
         if model == "vosk":
-            if group_word_length is None:
-                sub_data = convert_and_transcript_vosk(audio)
-            else:
-                sub_data = convert_and_transcript_vosk(audio, group_word_length)
+                sub_data = convert_and_transcript_vosk(audio, group_word_length, max_characters)
 
         elif model == "whisper":
-            if group_word_length is None:
-                sub_data = convert_and_transcript_whisper(audio)
-            else:
-                sub_data = convert_and_transcript_whisper(audio, group_word_length)
+                sub_data = convert_and_transcript_whisper(audio, group_word_length, max_characters)
 
         else:
             print(f"Unknown model: {model}")

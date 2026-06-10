@@ -1,4 +1,3 @@
-import re
 import time
 
 import numpy as np
@@ -11,6 +10,7 @@ from audio_handler.create_audio_samples import split_audio_samples
 
 TARGET_SAMPLE_RATE = 16000
 TARGET_CHANNELS = 1
+SEPARATORS = [",", ".", "!", "?", ":", ";"]
 
 torch.set_num_threads(2)  #
 
@@ -59,25 +59,6 @@ def clean_text(group_of_words: list):
     return final_words
 
 
-    for i, word in enumerate(group_of_words[::-1]):
-
-        if word["word"].startswith("'") or word["word"].startswith("-") and i < len(group_of_words) - 1:
-            previous_word = group_of_words[i+1]
-            # start : previous / end : actual / probabilité : moyenne / word : recomposition
-            recomposed_word = {
-                "word" : previous_word["word"] + word["word"],
-                "start" : previous_word["start"],
-                "end" : word["end"],
-                "probability" : (word["probability"] + previous_word["probability"]) / 2,
-            }
-            final_words.insert(0, recomposed_word)
-
-        final_words.insert(0, word)
-        i+=1
-
-    return final_words
-
-
 def audiosegment_to_ndarray(segment: AudioSegment, target_sr: int = 16000) -> np.ndarray:
     samples = np.array(segment.get_array_of_samples())
     samples = samples.reshape(segment.channels, -1, order='F')
@@ -99,48 +80,81 @@ def audiosegment_to_ndarray(segment: AudioSegment, target_sr: int = 16000) -> np
     return samples
 
 
-def get_audio_texts(result, group_word_length, start):
+def count_chars(words):
+    chars = 0
+    for word in words:
+        chars += len(word["word"].strip())
+    return chars
+
+
+def generate_audio_text(audio_texts, group, start):
+    index = len(audio_texts) + 1
+    start_time = group[0]["start"] + start
+    end_time = group[-1]["end"] + start
+    content = " ".join(w["word"].strip() for w in group)
+
+    audio_texts.append({
+        "index": index,
+        "start": start_time,
+        "end": end_time,
+        "content": content,
+    })
+
+
+def get_audio_texts(result, group_word_length, max_characters, start):
     all_words = []
     for segment in result["segments"]:
         words = segment["words"]
-        print(words)
         all_words.extend(words)
 
     audio_texts = []
 
     all_words = clean_text(all_words)
 
-    for i in range(0, len(all_words), group_word_length):
-        group_start = i
-        group_end = i + group_word_length if i + group_word_length < len(all_words) else len(all_words)
-        group = all_words[group_start:group_end]
-        if not group:
-            continue
+    if group_word_length:
+        for i in range(0, len(all_words), group_word_length):
+            group_start = i
+            group_end = i + group_word_length if i + group_word_length < len(all_words) else len(all_words)
+            group = all_words[group_start:group_end]
+            if not group:
+                continue
+            generate_audio_text(audio_texts, group, start)
 
-        index = len(audio_texts) + 1
-        start_time = group[0]["start"] + start
-        end_time = group[-1]["end"] + start
-        content = " ".join(w["word"].strip() for w in group)
+    if max_characters:
+        i = 0
+        group = []
+        while i < len(all_words):
+            nb_of_chars = count_chars(group)
+            last_char = all_words[i]["word"][-1]
 
-        audio_texts.append({
-            "index": index,
-            "start": start_time,
-            "end": end_time,
-            "content": content,
-        })
+            if nb_of_chars > max_characters:
+                generate_audio_text(audio_texts, group, start)
+                group = []
+                # i stay the same
+                continue
 
+            if last_char in SEPARATORS:
+                group.append(all_words[i])
+                generate_audio_text(audio_texts, group, start)
+                group = []
+                i+=1
+                continue
+
+            # default
+            group.append(all_words[i])
+            i+=1
 
     return audio_texts
 
 
-def transcript_audio(model, wav_data, group_word_length, start):
+def transcript_audio(model, wav_data, group_word_length, max_characters, start):
     result = model.transcribe(wav_data, language="fr", word_timestamps=True)
-    audio_texts = get_audio_texts(result, group_word_length, start)
+    audio_texts = get_audio_texts(result, group_word_length, max_characters, start)
 
     return audio_texts
 
 
-def convert_and_transcript_whisper(audio, group_word_length=10):
+def convert_and_transcript_whisper(audio, group_word_length, max_characters):
     model = whisper.load_model("small")
     chunks = split_audio_samples(audio)
     audio_texts = []
@@ -148,7 +162,7 @@ def convert_and_transcript_whisper(audio, group_word_length=10):
 
     for i, chunk in enumerate(chunks):
         sample = audiosegment_to_ndarray(chunk)
-        audio_chunk_text = transcript_audio(model, sample, group_word_length, start)
+        audio_chunk_text = transcript_audio(model, sample, group_word_length, max_characters, start)
         audio_texts.extend(audio_chunk_text)
         duration = len(chunk) / 1000
         start += duration
@@ -159,12 +173,3 @@ def convert_and_transcript_whisper(audio, group_word_length=10):
         raise ValueError("Failed to generate transcription")
 
     return audio_texts
-
-# Memo result structure =
-# {'result':
-#      [
-#          {'conf': 1.0, 'end': 1.44, 'start': 0.54, 'word': 'balthazar'},
-#          {'conf': 1.0, 'end': 1.8, 'start': 1.47, 'word': "s'en"}
-#        ],
-# 'text' : 'complete text',
-# }
