@@ -24,6 +24,10 @@ def main():
         print(f'Unsupported audio file extension: {file_extension}')
         return
 
+    if args.model == "vosk" and args.max_characters:
+        print("Max characters per subtitle is only supported for whisper model")
+        return
+
     output_path = args.output_path if args.output_path else file_name + '.srt'
 
     with open(output_path, "w", encoding="utf-8") as f:
